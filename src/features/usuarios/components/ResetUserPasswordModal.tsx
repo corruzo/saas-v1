@@ -34,6 +34,7 @@ export function ResetUserPasswordModal({
     formState: { errors },
   } = useForm<ResetUserPasswordFormValues>({
     resolver: zodResolver(resetUserPasswordSchema),
+    mode: 'onTouched',
     defaultValues: { nuevaClave: '' },
   })
 

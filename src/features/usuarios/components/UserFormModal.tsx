@@ -45,6 +45,7 @@ export function UserFormModal({
 
   const createForm = useForm<CreateUserFormValues>({
     resolver: zodResolver(createUserSchema),
+    mode: 'onTouched',
     defaultValues: {
       nombre: '',
       correo: '',
@@ -55,6 +56,7 @@ export function UserFormModal({
 
   const editForm = useForm<UpdateUserFormValues>({
     resolver: zodResolver(updateUserSchema),
+    mode: 'onTouched',
     defaultValues: {
       nombre: '',
       correo: '',

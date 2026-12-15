@@ -1,12 +1,15 @@
-import { KeyRound, Pencil, Plus, Power, Trash2, Users } from 'lucide-react'
+import { Plus, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
+import { TableSkeleton } from '@/components/ui/skeleton'
 import { AuthFeedbackBanner } from '@/features/auth/components/AuthFeedbackBanner'
 import { useAuth } from '@/features/auth/context/useAuth'
 import { ResetUserPasswordModal } from '@/features/usuarios/components/ResetUserPasswordModal'
 import { UserFormModal } from '@/features/usuarios/components/UserFormModal'
+import { UserRowActionsDropdown } from '@/features/usuarios/components/UserRowActionsDropdown'
 import { useUsers } from '@/features/usuarios/hooks/useUsers'
 import {
   canCreateUsers,
@@ -35,7 +38,6 @@ export function UsersSection() {
   const [formModalOpen, setFormModalOpen] = useState(false)
   const [editingUser, setEditingUser] = useState<UserSummary | null>(null)
   const [passwordTarget, setPasswordTarget] = useState<UserSummary | null>(null)
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
 
   if (!session) return null
 
@@ -84,11 +86,21 @@ export function UsersSection() {
 
       <Card className="overflow-hidden">
         {isLoading ? (
-          <div className="p-8 text-center text-sm text-[#4a5d80]">Cargando usuarios...</div>
+          <TableSkeleton rows={4} columns={5} />
         ) : users.length === 0 ? (
-          <div className="p-8 text-center text-sm text-[#4a5d80]">
-            No hay usuarios registrados en este local.
-          </div>
+          <EmptyState
+            icon={Users}
+            title="Aún no hay otros usuarios"
+            description="Registra cajeros, barmans o administradores para operar tu local por turnos."
+            action={
+              allowCreate ? (
+                <Button type="button" size="sm" onClick={openCreateModal}>
+                  <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                  Nuevo usuario
+                </Button>
+              ) : undefined
+            }
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
@@ -130,79 +142,19 @@ export function UsersSection() {
                           {user.activo ? 'Activo' : 'Inhabilitado'}
                         </Badge>
                       </td>
-                      <td className="px-5 py-3.5">
-                        <div className="flex flex-wrap items-center justify-end gap-1.5">
-                          {editable && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className="h-8 px-2.5 text-xs"
-                              onClick={() => openEditModal(user)}
-                              disabled={isMutating}
-                            >
-                              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                              Editar
-                            </Button>
-                          )}
-
-                          {allowPasswords && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className="h-8 px-2.5 text-xs"
-                              onClick={() => setPasswordTarget(user)}
-                              disabled={isMutating}
-                            >
-                              <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-                              Clave
-                            </Button>
-                          )}
-
-                          {toggleable && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className="h-8 px-2.5 text-xs"
-                              onClick={() => void toggleUserActive(user.id, !user.activo)}
-                              disabled={isMutating}
-                            >
-                              <Power className="h-3.5 w-3.5" aria-hidden="true" />
-                              {user.activo ? 'Inhabilitar' : 'Habilitar'}
-                            </Button>
-                          )}
-
-                          {deletable &&
-                            (confirmDeleteId === user.id ? (
-                              <Button
-                                type="button"
-                                variant="primary"
-                                size="sm"
-                                className="h-8 px-2.5 text-xs bg-red-600 hover:bg-red-700"
-                                onClick={() => {
-                                  setConfirmDeleteId(null)
-                                  void deleteUser(user.id)
-                                }}
-                                disabled={isMutating}
-                              >
-                                Confirmar
-                              </Button>
-                            ) : (
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="h-8 px-2.5 text-xs text-red-600 hover:bg-red-50 hover:border-red-200"
-                                onClick={() => setConfirmDeleteId(user.id)}
-                                disabled={isMutating}
-                              >
-                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                Eliminar
-                              </Button>
-                            ))}
-                        </div>
+                      <td className="px-5 py-3.5 text-right">
+                        <UserRowActionsDropdown
+                          user={user}
+                          editable={editable}
+                          allowPasswords={allowPasswords}
+                          toggleable={toggleable}
+                          deletable={deletable}
+                          disabled={isMutating}
+                          onEdit={() => openEditModal(user)}
+                          onResetPassword={() => setPasswordTarget(user)}
+                          onToggleActive={() => void toggleUserActive(user.id, !user.activo)}
+                          onDelete={() => void deleteUser(user.id)}
+                        />
                       </td>
                     </tr>
                   )
