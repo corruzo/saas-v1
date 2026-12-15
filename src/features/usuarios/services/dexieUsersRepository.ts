@@ -31,25 +31,41 @@ export class DexieUsersRepository implements UsersRepository {
     empresaId: EntityId,
     targetUsuarioId: EntityId,
   ): Promise<boolean> {
-    const [empresa, otherCreatedUsers, createdContacts] = await Promise.all([
-      this.db.empresas.get(empresaId),
-      this.db.usuarios
-        .where('empresaId')
-        .equals(empresaId)
-        .filter((u) => u.id !== targetUsuarioId && u.createdBy === targetUsuarioId)
-        .count(),
-      this.db.contactos
-        .where('empresaId')
-        .equals(empresaId)
-        .filter((c) => c.createdBy === targetUsuarioId)
-        .count(),
-    ])
+    const [empresa, otherCreatedUsers, createdContacts, createdProducts, createdMovements] =
+      await Promise.all([
+        this.db.empresas.get(empresaId),
+        this.db.usuarios
+          .where('empresaId')
+          .equals(empresaId)
+          .filter((u) => u.id !== targetUsuarioId && u.createdBy === targetUsuarioId)
+          .count(),
+        this.db.contactos
+          .where('empresaId')
+          .equals(empresaId)
+          .filter((c) => c.createdBy === targetUsuarioId)
+          .count(),
+        this.db.productos
+          .where('empresaId')
+          .equals(empresaId)
+          .filter((p) => p.createdBy === targetUsuarioId)
+          .count(),
+        this.db.movimientos_stock
+          .where('empresaId')
+          .equals(empresaId)
+          .filter((m) => m.createdBy === targetUsuarioId)
+          .count(),
+      ])
 
     if (empresa && empresa.createdBy === targetUsuarioId) {
       return true
     }
 
-    return otherCreatedUsers > 0 || createdContacts > 0
+    return (
+      otherCreatedUsers > 0 ||
+      createdContacts > 0 ||
+      createdProducts > 0 ||
+      createdMovements > 0
+    )
   }
 
   private toSummary(user: UsuarioEntity, canDelete: boolean): UserSummary {

@@ -47,4 +47,8 @@ Abre la URL que muestra Vite en tu navegador (por defecto `http://localhost:5173
 ## Estado del proyecto
 
 - **Fase 1:** Onboarding inicial y pantalla de Login con diseño local.
-- **Fase 2 (actual):** Autenticación 100% local con Dexie (`empresas`, `usuarios`, `sesiones`), contraseñas y código de recuperación con PBKDF2 (Web Crypto API), sesión persistente, rutas protegidas y respaldo/restauración en JSON.
+- **Fase 2:** Autenticación 100% local con Dexie (`empresas`, `usuarios`, `sesiones`), PBKDF2, sesión persistente, rutas protegidas y respaldo/restauración en JSON.
+- **Fase 3:** Layout principal con Sidebar, barra superior, dropdown de cuenta, modales de perfil/comercio y navegación por rol.
+- **Fase 4:** Gestión de usuarios (crear, editar, inhabilitar/habilitar, eliminar sin datos vinculados, gestión de claves por Propietario).
+- **Fase 5:** Directorio unificado de clientes y proveedores con búsqueda y filtros.
+- **Fase 6 (actual):** Inventario en USD (centavos enteros), categorías, movimientos de stock con historial, alertas de stock bajo, paginación e importación desde Excel (SheetJS).

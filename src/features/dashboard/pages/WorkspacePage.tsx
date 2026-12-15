@@ -3,6 +3,7 @@ import {
   HardDrive,
   LayoutDashboard,
   Menu,
+  Package,
   ShieldCheck,
   Store,
   Users,
@@ -19,16 +20,19 @@ import { UserProfileModal } from '@/features/configuracion/components/UserProfil
 import { ContactsSection } from '@/features/contactos/components/ContactsSection'
 import { canViewContactsModule } from '@/features/contactos/services/contactsPermissions'
 import { UserAccountDropdown } from '@/features/dashboard/components/UserAccountDropdown'
+import { InventorySection } from '@/features/inventario/components/InventorySection'
+import { canViewInventoryModule } from '@/features/inventario/services/inventoryPermissions'
 import { UsersSection } from '@/features/usuarios/components/UsersSection'
 import { canViewUsersModule } from '@/features/usuarios/services/permissions'
 import { cn } from '@/lib/utils'
 
 type ActiveModal = 'user' | 'business' | null
-type ActiveSection = 'overview' | 'contacts' | 'users'
+type ActiveSection = 'overview' | 'contacts' | 'inventory' | 'users'
 
 const SECTION_TITLES: Record<ActiveSection, string> = {
   overview: 'Inicio',
   contacts: 'Contactos',
+  inventory: 'Inventario',
   users: 'Usuarios',
 }
 
@@ -41,15 +45,19 @@ export function WorkspacePage() {
   if (!session) return null
 
   const showContacts = canViewContactsModule(session.rol)
+  const showInventory = canViewInventoryModule(session.rol)
   const showUsers = canViewUsersModule(session.rol)
 
   const effectiveSection: ActiveSection =
-    (activeSection === 'contacts' && !showContacts) || (activeSection === 'users' && !showUsers)
+    (activeSection === 'contacts' && !showContacts) ||
+    (activeSection === 'inventory' && !showInventory) ||
+    (activeSection === 'users' && !showUsers)
       ? 'overview'
       : activeSection
 
   const navItems = [
     { id: 'overview' as const, label: 'Inicio', icon: LayoutDashboard, visible: true },
+    { id: 'inventory' as const, label: 'Inventario', icon: Package, visible: showInventory },
     { id: 'contacts' as const, label: 'Contactos', icon: BookUser, visible: showContacts },
     { id: 'users' as const, label: 'Usuarios', icon: Users, visible: showUsers },
   ].filter((item) => item.visible)
@@ -164,6 +172,7 @@ export function WorkspacePage() {
         </header>
 
         <main className="flex-1 mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+          {effectiveSection === 'inventory' && <InventorySection />}
           {effectiveSection === 'contacts' && <ContactsSection />}
           {effectiveSection === 'users' && <UsersSection />}
           {effectiveSection === 'overview' && (
