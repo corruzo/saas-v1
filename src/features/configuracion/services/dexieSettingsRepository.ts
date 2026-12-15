@@ -49,6 +49,28 @@ export class DexieSettingsRepository implements SettingsRepository {
     return { ok: true, message: 'Perfil actualizado correctamente.' }
   }
 
+  async verifyOwnPassword(
+    usuarioId: EntityId,
+    contrasenaActual: string,
+  ): Promise<SettingsResult> {
+    const usuario = await this.db.usuarios.get(usuarioId)
+    if (!usuario) {
+      return { ok: false, message: 'Usuario no encontrado.' }
+    }
+
+    const validCurrent = await verifySecret(
+      contrasenaActual,
+      usuario.passwordHash,
+      usuario.passwordSalt,
+    )
+
+    if (!validCurrent) {
+      return { ok: false, message: 'La contraseña actual es incorrecta.' }
+    }
+
+    return { ok: true, message: 'Contraseña verificada.' }
+  }
+
   async changeOwnPassword(
     usuarioId: EntityId,
     input: ChangePasswordInput,

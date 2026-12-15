@@ -18,6 +18,7 @@ export function UserProfileModal({ open, onClose }: UserProfileModalProps) {
     profileFeedback,
     passwordFeedback,
     saveProfile,
+    verifyCurrentPassword,
     savePassword,
   } = useSettings()
 
@@ -68,6 +69,7 @@ export function UserProfileModal({ open, onClose }: UserProfileModalProps) {
         <PasswordSettingsCard
           isSubmitting={busySection === 'password'}
           feedback={passwordFeedback}
+          onVerifyCurrent={verifyCurrentPassword}
           onSave={savePassword}
         />
       )}

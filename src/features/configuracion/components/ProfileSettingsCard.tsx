@@ -3,7 +3,6 @@ import { User } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { AuthFeedbackBanner } from '@/features/auth/components/AuthFeedbackBanner'
@@ -41,7 +40,7 @@ export function ProfileSettingsCard({
   })
 
   return (
-    <Card className="p-6 space-y-5">
+    <div className="space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#eef5ff] text-[#0066ff]">
@@ -93,6 +92,6 @@ export function ProfileSettingsCard({
           {isSubmitting ? 'Guardando...' : 'Guardar perfil'}
         </Button>
       </form>
-    </Card>
+    </div>
   )
 }

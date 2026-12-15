@@ -16,9 +16,12 @@ export const updateProfileSchema = z.object({
     .email('Ingresa un correo electrónico válido.'),
 })
 
-export const changePasswordSchema = z
+export const verifyPasswordStepSchema = z.object({
+  contrasenaActual: z.string().min(1, 'Ingresa tu contraseña actual.'),
+})
+
+export const newPasswordStepSchema = z
   .object({
-    contrasenaActual: z.string().min(1, 'Ingresa tu contraseña actual.'),
     nuevaContrasena: z
       .string()
       .min(8, 'La nueva contraseña debe tener al menos 8 caracteres.')
@@ -29,6 +32,8 @@ export const changePasswordSchema = z
     message: 'Las contraseñas no coinciden.',
     path: ['confirmarContrasena'],
   })
+
+export const changePasswordSchema = verifyPasswordStepSchema.and(newPasswordStepSchema)
 
 export const updateBusinessSchema = z.object({
   nombreNegocio: z
@@ -51,5 +56,7 @@ export const updateBusinessSchema = z.object({
 })
 
 export type UpdateProfileFormValues = z.infer<typeof updateProfileSchema>
+export type VerifyPasswordStepValues = z.infer<typeof verifyPasswordStepSchema>
+export type NewPasswordStepValues = z.infer<typeof newPasswordStepSchema>
 export type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>
 export type UpdateBusinessFormValues = z.infer<typeof updateBusinessSchema>

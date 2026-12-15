@@ -48,6 +48,27 @@ export function useSettings(repository: SettingsRepository = dexieSettingsReposi
     [repository, session, refreshAuthState],
   )
 
+  const verifyCurrentPassword = useCallback(
+    async (contrasenaActual: string) => {
+      if (!session) return { ok: false }
+      setPasswordFeedback(null)
+      setBusySection('password')
+      try {
+        const result = await repository.verifyOwnPassword(session.usuarioId, contrasenaActual)
+        if (!result.ok) {
+          setPasswordFeedback({
+            type: 'error',
+            message: result.message,
+          })
+        }
+        return result
+      } finally {
+        setBusySection(null)
+      }
+    },
+    [repository, session],
+  )
+
   const savePassword = useCallback(
     async (values: ChangePasswordInput) => {
       if (!session) return { ok: false }
@@ -127,6 +148,7 @@ export function useSettings(repository: SettingsRepository = dexieSettingsReposi
     recoveryFeedback,
     newRecoveryCode,
     saveProfile,
+    verifyCurrentPassword,
     savePassword,
     saveBusiness,
     generateNewRecoveryCode,

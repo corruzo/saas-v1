@@ -3,7 +3,6 @@ import { ShieldAlert, Store } from 'lucide-react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { AuthFeedbackBanner } from '@/features/auth/components/AuthFeedbackBanner'
@@ -52,7 +51,7 @@ export function BusinessSettingsCard({
   const selectedType = useWatch({ control, name: 'tipoNegocio' })
 
   return (
-    <Card className="p-6 space-y-5">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#eef5ff] text-[#0066ff]">
@@ -182,6 +181,6 @@ export function BusinessSettingsCard({
           </Button>
         )}
       </form>
-    </Card>
+    </div>
   )
 }

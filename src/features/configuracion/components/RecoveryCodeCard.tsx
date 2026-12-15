@@ -1,7 +1,6 @@
 import { Check, Copy, Download, KeyRound, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { AuthFeedbackBanner } from '@/features/auth/components/AuthFeedbackBanner'
 import type { AuthFeedback } from '@/features/auth/hooks/useAuthForms'
 import { downloadTextFile } from '@/features/backup/services/backupService'
@@ -51,7 +50,7 @@ export function RecoveryCodeCard({
   }
 
   return (
-    <Card className="p-6 space-y-4">
+    <div className="space-y-4">
       <div className="flex items-center gap-3">
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#eef5ff] text-[#0066ff]">
           <KeyRound className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
@@ -105,6 +104,6 @@ export function RecoveryCodeCard({
         <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
         {isSubmitting ? 'Generando...' : 'Generar nuevo código de recuperación'}
       </Button>
-    </Card>
+    </div>
   )
 }

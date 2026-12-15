@@ -31,6 +31,7 @@ export interface SettingsRepository {
     empresaId: EntityId,
     input: UpdateProfileInput,
   ): Promise<SettingsResult>
+  verifyOwnPassword(usuarioId: EntityId, contrasenaActual: string): Promise<SettingsResult>
   changeOwnPassword(usuarioId: EntityId, input: ChangePasswordInput): Promise<SettingsResult>
   updateBusinessProfile(
     empresaId: EntityId,
