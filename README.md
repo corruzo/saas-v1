@@ -51,4 +51,5 @@ Abre la URL que muestra Vite en tu navegador (por defecto `http://localhost:5173
 - **Fase 3:** Layout principal con Sidebar, barra superior, dropdown de cuenta, modales de perfil/comercio y navegación por rol.
 - **Fase 4:** Gestión de usuarios (crear, editar, inhabilitar/habilitar, eliminar sin datos vinculados, gestión de claves por Propietario).
 - **Fase 5:** Directorio unificado de clientes y proveedores con búsqueda y filtros.
-- **Fase 6 (actual):** Inventario en USD (centavos enteros), categorías, movimientos de stock con historial, alertas de stock bajo, paginación e importación desde Excel (SheetJS).
+- **Fase 6:** Inventario en USD (centavos enteros), categorías, movimientos de stock con historial, alertas de stock bajo, paginación e importación desde Excel (SheetJS).
+- **Fase 7 (actual):** POS (Caja) en USD con recibo y módulo de Despachos en barra (pagado vs servido) sincronizado con los movimientos de inventario.

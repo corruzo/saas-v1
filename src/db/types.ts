@@ -65,3 +65,39 @@ export interface MovimientoStockEntity extends BaseEntity {
   stockNuevo: number
   motivo: string
 }
+
+export type OrderChannel = 'barra' | 'llevar'
+export type PaymentMethod = 'efectivo_usd' | 'zelle' | 'tarjeta' | 'mixto'
+export type DispatchStatus = 'pendiente' | 'parcial' | 'despachado'
+
+export interface OrdenVentaEntity extends BaseEntity {
+  numeroOrden: number
+  canal: OrderChannel
+  mesaOReferencia?: string
+  clienteId?: EntityId
+  clienteNombre?: string
+  metodoPago: PaymentMethod
+  totalCents: MoneyCents
+  estadoDespacho: DispatchStatus
+  notas?: string
+}
+
+export interface OrdenItemEntity extends BaseEntity {
+  ordenId: EntityId
+  productoId: EntityId
+  nombreProducto: string
+  unidad: ProductUnit
+  precioUnitarioCents: MoneyCents
+  cantidadPagada: number
+  cantidadDespachada: number
+  subtotalCents: MoneyCents
+}
+
+export interface DespachoEntity extends BaseEntity {
+  ordenId: EntityId
+  ordenItemId: EntityId
+  productoId: EntityId
+  nombreProducto: string
+  cantidad: number
+  nota?: string
+}

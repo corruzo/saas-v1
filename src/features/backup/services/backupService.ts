@@ -3,8 +3,11 @@ import { type BrindoDatabase, brindoDb } from '@/db/brindoDb'
 import type {
   CategoriaEntity,
   ContactoEntity,
+  DespachoEntity,
   EmpresaEntity,
   MovimientoStockEntity,
+  OrdenItemEntity,
+  OrdenVentaEntity,
   ProductoEntity,
   UsuarioEntity,
 } from '@/db/types'
@@ -83,9 +86,44 @@ const movimientoBackupSchema = z.object({
   motivo: z.string().min(1),
 })
 
+const ordenBackupSchema = z.object({
+  ...baseEntityFields,
+  numeroOrden: z.number().int(),
+  canal: z.enum(['barra', 'llevar']),
+  mesaOReferencia: z.string().optional(),
+  clienteId: z.string().optional(),
+  clienteNombre: z.string().optional(),
+  metodoPago: z.enum(['efectivo_usd', 'zelle', 'tarjeta', 'mixto']),
+  totalCents: z.number().int(),
+  estadoDespacho: z.enum(['pendiente', 'parcial', 'despachado']),
+  notas: z.string().optional(),
+})
+
+const ordenItemBackupSchema = z.object({
+  ...baseEntityFields,
+  ordenId: z.string().min(1),
+  productoId: z.string().min(1),
+  nombreProducto: z.string().min(1),
+  unidad: z.enum(PRODUCT_UNITS),
+  precioUnitarioCents: z.number().int(),
+  cantidadPagada: z.number(),
+  cantidadDespachada: z.number(),
+  subtotalCents: z.number().int(),
+})
+
+const despachoBackupSchema = z.object({
+  ...baseEntityFields,
+  ordenId: z.string().min(1),
+  ordenItemId: z.string().min(1),
+  productoId: z.string().min(1),
+  nombreProducto: z.string().min(1),
+  cantidad: z.number(),
+  nota: z.string().optional(),
+})
+
 export const brindoBackupSchema = z.object({
   app: z.literal('Brindo POS'),
-  version: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
   exportedAt: z.string().min(1),
   data: z.object({
     empresas: z.array(empresaBackupSchema).min(1, 'El respaldo no contiene ninguna empresa.'),
@@ -94,13 +132,16 @@ export const brindoBackupSchema = z.object({
     categorias: z.array(categoriaBackupSchema).optional(),
     productos: z.array(productoBackupSchema).optional(),
     movimientos_stock: z.array(movimientoBackupSchema).optional(),
+    ordenes: z.array(ordenBackupSchema).optional(),
+    orden_items: z.array(ordenItemBackupSchema).optional(),
+    despachos: z.array(despachoBackupSchema).optional(),
   }),
 })
 
 export type BrindoBackupPayload = z.infer<typeof brindoBackupSchema>
 
 export async function exportLocalBackup(db: BrindoDatabase = brindoDb): Promise<BrindoBackupPayload> {
-  const [empresas, usuarios, contactos, categorias, productos, movimientos_stock] =
+  const [empresas, usuarios, contactos, categorias, productos, movimientos_stock, ordenes, orden_items, despachos] =
     await Promise.all([
       db.empresas.toArray(),
       db.usuarios.toArray(),
@@ -108,11 +149,14 @@ export async function exportLocalBackup(db: BrindoDatabase = brindoDb): Promise<
       db.categorias.toArray(),
       db.productos.toArray(),
       db.movimientos_stock.toArray(),
+      db.ordenes.toArray(),
+      db.orden_items.toArray(),
+      db.despachos.toArray(),
     ])
 
   return {
     app: 'Brindo POS',
-    version: 3,
+    version: 4,
     exportedAt: new Date().toISOString(),
     data: {
       empresas,
@@ -121,6 +165,9 @@ export async function exportLocalBackup(db: BrindoDatabase = brindoDb): Promise<
       categorias,
       productos,
       movimientos_stock,
+      ordenes,
+      orden_items,
+      despachos,
     },
   }
 }
@@ -153,13 +200,30 @@ export async function importLocalBackup(
     categorias = [],
     productos = [],
     movimientos_stock = [],
+    ordenes = [],
+    orden_items = [],
+    despachos = [],
   } = validation.data.data
 
   await db.transaction(
     'rw',
-    [db.empresas, db.usuarios, db.sesiones, db.contactos, db.categorias, db.productos, db.movimientos_stock],
+    [
+      db.empresas,
+      db.usuarios,
+      db.sesiones,
+      db.contactos,
+      db.categorias,
+      db.productos,
+      db.movimientos_stock,
+      db.ordenes,
+      db.orden_items,
+      db.despachos,
+    ],
     async () => {
       await db.sesiones.clear()
+      await db.despachos.clear()
+      await db.orden_items.clear()
+      await db.ordenes.clear()
       await db.movimientos_stock.clear()
       await db.productos.clear()
       await db.categorias.clear()
@@ -175,6 +239,9 @@ export async function importLocalBackup(
       if (movimientos_stock.length > 0) {
         await db.movimientos_stock.bulkAdd(movimientos_stock as MovimientoStockEntity[])
       }
+      if (ordenes.length > 0) await db.ordenes.bulkAdd(ordenes as OrdenVentaEntity[])
+      if (orden_items.length > 0) await db.orden_items.bulkAdd(orden_items as OrdenItemEntity[])
+      if (despachos.length > 0) await db.despachos.bulkAdd(despachos as DespachoEntity[])
     },
   )
 
