@@ -31,12 +31,17 @@ export class DexieUsersRepository implements UsersRepository {
     empresaId: EntityId,
     targetUsuarioId: EntityId,
   ): Promise<boolean> {
-    const [empresa, otherCreatedUsers] = await Promise.all([
+    const [empresa, otherCreatedUsers, createdContacts] = await Promise.all([
       this.db.empresas.get(empresaId),
       this.db.usuarios
         .where('empresaId')
         .equals(empresaId)
         .filter((u) => u.id !== targetUsuarioId && u.createdBy === targetUsuarioId)
+        .count(),
+      this.db.contactos
+        .where('empresaId')
+        .equals(empresaId)
+        .filter((c) => c.createdBy === targetUsuarioId)
         .count(),
     ])
 
@@ -44,7 +49,7 @@ export class DexieUsersRepository implements UsersRepository {
       return true
     }
 
-    return otherCreatedUsers > 0
+    return otherCreatedUsers > 0 || createdContacts > 0
   }
 
   private toSummary(user: UsuarioEntity, canDelete: boolean): UserSummary {

@@ -26,3 +26,14 @@ export interface SesionEntity extends BaseEntity {
   usuarioId: EntityId
   expiresAt: string
 }
+
+export interface ContactoEntity extends BaseEntity {
+  nombre: string
+  documento?: string
+  telefono?: string
+  correo?: string
+  direccion?: string
+  notas?: string
+  esCliente: boolean
+  esProveedor: boolean
+}
