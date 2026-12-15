@@ -1,14 +1,18 @@
-import { HardDrive, LogOut, Settings, ShieldCheck, Store } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { HardDrive, ShieldCheck, Store } from 'lucide-react'
+import { useState } from 'react'
 import { BrindoLogo } from '@/components/brand/BrindoLogo'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useAuth } from '@/features/auth/context/useAuth'
 import { BackupControls } from '@/features/backup/components/BackupControls'
+import { BusinessProfileModal } from '@/features/configuracion/components/BusinessProfileModal'
+import { UserProfileModal } from '@/features/configuracion/components/UserProfileModal'
+import { UserAccountDropdown } from '@/features/dashboard/components/UserAccountDropdown'
+
+type ActiveModal = 'user' | 'business' | null
 
 export function WorkspacePage() {
   const { session, business, logout } = useAuth()
+  const [activeModal, setActiveModal] = useState<ActiveModal>(null)
 
   if (!session) return null
 
@@ -25,45 +29,27 @@ export function WorkspacePage() {
             </span>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <Badge variant="info">{session.rol}</Badge>
-            <Link
-              to="/app/configuracion"
-              className="inline-flex h-10 items-center gap-1.5 rounded-[11px] border border-[#e3e8f2] bg-white px-3.5 text-sm font-semibold text-[#0a1f4d] hover:bg-[#f4f6fa] focus-visible:outline-2 focus-visible:outline-[#0066ff]"
-            >
-              <Settings className="h-4 w-4 text-[#0066ff]" strokeWidth={1.75} aria-hidden="true" />
-              <span className="hidden sm:inline">Perfil y comercio</span>
-            </Link>
-            <Button type="button" variant="outline" size="sm" onClick={() => void logout()}>
-              <LogOut className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              Cerrar sesión
-            </Button>
-          </div>
+          <UserAccountDropdown
+            session={session}
+            onOpenUserProfile={() => setActiveModal('user')}
+            onOpenBusinessProfile={() => setActiveModal('business')}
+            onLogout={() => void logout()}
+          />
         </div>
       </header>
 
       <main className="flex-1 mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 lg:px-8 space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="space-y-1.5">
-            <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#0a1f4d]">
-              Hola, {session.nombreUsuario}
-            </h1>
-            <p className="text-base text-[#4a5d80]">
-              Sesión local activa en{' '}
-              <strong className="text-[#0a1f4d]">
-                {business?.nombreNegocio ?? session.nombreNegocio}
-              </strong>{' '}
-              ({business?.tipoNegocio ?? session.tipoNegocio}).
-            </p>
-          </div>
-
-          <Link
-            to="/app/configuracion"
-            className="inline-flex h-10 items-center gap-2 rounded-[11px] bg-[#0066ff] px-4 text-sm font-semibold text-white hover:bg-[#0052cc] focus-visible:outline-2 focus-visible:outline-[#0066ff]"
-          >
-            <Settings className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            Gestionar perfil y comercio
-          </Link>
+        <div className="space-y-1.5">
+          <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#0a1f4d]">
+            Hola, {session.nombreUsuario}
+          </h1>
+          <p className="text-base text-[#4a5d80]">
+            Sesión local activa en{' '}
+            <strong className="text-[#0a1f4d]">
+              {business?.nombreNegocio ?? session.nombreNegocio}
+            </strong>{' '}
+            ({business?.tipoNegocio ?? session.tipoNegocio}).
+          </p>
         </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -101,6 +87,12 @@ export function WorkspacePage() {
           </Card>
         </div>
       </main>
+
+      <UserProfileModal open={activeModal === 'user'} onClose={() => setActiveModal(null)} />
+      <BusinessProfileModal
+        open={activeModal === 'business'}
+        onClose={() => setActiveModal(null)}
+      />
     </div>
   )
 }
