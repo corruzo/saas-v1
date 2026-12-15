@@ -24,6 +24,7 @@ function toBusinessProfile(empresa: EmpresaEntity): LocalBusinessProfile {
     tipoNegocio: empresa.tipoNegocio,
     rif: empresa.rif,
     telefono: empresa.telefono,
+    direccion: empresa.direccion,
   }
 }
 

@@ -8,6 +8,7 @@ export interface EmpresaEntity extends BaseEntity {
   tipoNegocio: BusinessType
   rif?: string
   telefono?: string
+  direccion?: string
   recoveryCodeHash: string
   recoveryCodeSalt: string
 }

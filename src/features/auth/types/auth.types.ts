@@ -11,6 +11,7 @@ export interface LocalBusinessProfile {
   tipoNegocio: BusinessType
   rif?: string
   telefono?: string
+  direccion?: string
 }
 
 export interface OnboardingInput {

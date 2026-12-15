@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { ProtectedRoute, PublicOnlyRoute } from '@/features/auth/components/ProtectedRoute'
 import { AuthProvider } from '@/features/auth/context/AuthContext'
 import { AuthPage } from '@/features/auth/pages/AuthPage'
+import { SettingsPage } from '@/features/configuracion/pages/SettingsPage'
 import { WorkspacePage } from '@/features/dashboard/pages/WorkspacePage'
 
 export function App() {
@@ -22,6 +23,14 @@ export function App() {
             element={
               <ProtectedRoute>
                 <WorkspacePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/app/configuracion"
+            element={
+              <ProtectedRoute>
+                <SettingsPage />
               </ProtectedRoute>
             }
           />

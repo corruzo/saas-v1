@@ -15,6 +15,7 @@ const empresaBackupSchema = z.object({
   tipoNegocio: z.enum(BUSINESS_TYPES),
   rif: z.string().optional(),
   telefono: z.string().optional(),
+  direccion: z.string().optional(),
   recoveryCodeHash: z.string().min(1),
   recoveryCodeSalt: z.string().min(1),
 })
