@@ -46,4 +46,5 @@ Abre la URL que muestra Vite en tu navegador (por defecto `http://localhost:5173
 
 ## Estado del proyecto
 
-- **Fase 1 (actual):** Pantalla de Login, Crear negocio y Recuperar contraseña (visual con datos simulados).
+- **Fase 1:** Onboarding inicial y pantalla de Login con diseño local.
+- **Fase 2 (actual):** Autenticación 100% local con Dexie (`empresas`, `usuarios`, `sesiones`), contraseñas y código de recuperación con PBKDF2 (Web Crypto API), sesión persistente, rutas protegidas y respaldo/restauración en JSON.

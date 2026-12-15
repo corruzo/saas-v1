@@ -4,51 +4,47 @@ import { LoginFormCard } from '@/features/auth/components/LoginFormCard'
 import { OnboardingWizard } from '@/features/auth/components/OnboardingWizard'
 import { RecoverPasswordCard } from '@/features/auth/components/RecoverPasswordCard'
 import { useAuthForms } from '@/features/auth/hooks/useAuthForms'
-import { DEMO_CONFIGURED_BUSINESS } from '@/features/auth/services/mockAuthRepository'
 
 export function AuthPage() {
   const {
     view,
-    configuredBusiness,
+    business,
+    onboardingRecoveryCode,
     ownerEmailHint,
     isSubmitting,
     feedback,
     switchView,
     submitOnboarding,
     proceedToLoginAfterOnboarding,
-    previewConfiguredLogin,
-    resetToOnboarding,
     submitLogin,
     submitRecover,
+    importBackupFromFile,
   } = useAuthForms()
-
-  const activeBusiness = configuredBusiness ?? DEMO_CONFIGURED_BUSINESS
 
   return (
     <div className="min-h-screen bg-white text-[#0a1f4d] flex flex-col">
-      <AuthHeader
-        activeView={view}
-        onPreviewLogin={previewConfiguredLogin}
-        onResetOnboarding={resetToOnboarding}
-      />
+      <AuthHeader />
 
       <main className="flex-1 flex items-center">
         <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
-          {view === 'onboarding' ? (
+          {view === 'onboarding' || !business ? (
             <div className="mx-auto max-w-2xl space-y-6">
               <div className="text-center space-y-2">
                 <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#0a1f4d] sm:text-4xl">
                   Bienvenido a <span className="text-[#0066ff]">Brindo</span>
                 </h1>
                 <p className="text-base text-[#4a5d80] sm:text-lg">
-                  Prepara tu punto de venta local en dos pasos rápidos.
+                  Prepara tu punto de venta local en este equipo.
                 </p>
               </div>
 
               <OnboardingWizard
                 isSubmitting={isSubmitting}
+                feedback={feedback}
+                recoveryCode={onboardingRecoveryCode}
                 onCompleteOnboarding={submitOnboarding}
                 onFinishToLogin={proceedToLoginAfterOnboarding}
+                onImportBackup={importBackupFromFile}
               />
             </div>
           ) : (
@@ -60,7 +56,7 @@ export function AuthPage() {
               <div className="lg:col-span-5 w-full max-w-md mx-auto lg:max-w-none">
                 {view === 'login' && (
                   <LoginFormCard
-                    business={activeBusiness}
+                    business={business}
                     defaultEmail={ownerEmailHint}
                     isSubmitting={isSubmitting}
                     feedback={feedback}

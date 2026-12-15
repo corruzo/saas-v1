@@ -53,13 +53,27 @@ export const loginSchema = z.object({
   contrasena: z.string().min(1, 'Ingresa tu contraseña.'),
 })
 
-export const recoverPasswordSchema = z.object({
-  correo: z
-    .string()
-    .trim()
-    .min(1, 'Ingresa tu correo electrónico.')
-    .email('Ingresa un correo electrónico válido.'),
-})
+export const recoverPasswordSchema = z
+  .object({
+    correo: z
+      .string()
+      .trim()
+      .min(1, 'Ingresa tu correo electrónico.')
+      .email('Ingresa un correo electrónico válido.'),
+    recoveryCode: z
+      .string()
+      .trim()
+      .min(1, 'Ingresa el código de recuperación.'),
+    nuevaContrasena: z
+      .string()
+      .min(8, 'La nueva contraseña debe tener al menos 8 caracteres.')
+      .max(128, 'La contraseña es demasiado larga.'),
+    confirmarContrasena: z.string().min(1, 'Confirma tu nueva contraseña.'),
+  })
+  .refine((data) => data.nuevaContrasena === data.confirmarContrasena, {
+    message: 'Las contraseñas no coinciden.',
+    path: ['confirmarContrasena'],
+  })
 
 export type OnboardingBusinessValues = z.infer<typeof onboardingBusinessSchema>
 export type OnboardingOwnerValues = z.infer<typeof onboardingOwnerSchema>

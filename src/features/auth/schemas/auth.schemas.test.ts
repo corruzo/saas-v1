@@ -40,11 +40,24 @@ describe('auth schemas', () => {
     expect(shortPassword.success).toBe(false)
   })
 
-  it('validates login and recovery schemas in Spanish', () => {
+  it('validates login and local recovery with matching passwords', () => {
     const invalidLogin = loginSchema.safeParse({ correo: 'invalido', contrasena: '' })
     expect(invalidLogin.success).toBe(false)
 
-    expect(recoverPasswordSchema.safeParse({ correo: 'carlos@tubodegon.com' }).success).toBe(true)
-    expect(recoverPasswordSchema.safeParse({ correo: 'no-es-correo' }).success).toBe(false)
+    const validRecover = recoverPasswordSchema.safeParse({
+      correo: 'carlos@tubodegon.com',
+      recoveryCode: 'BRINDO-ABCD-1234-EFGH',
+      nuevaContrasena: 'nuevaClave123',
+      confirmarContrasena: 'nuevaClave123',
+    })
+    expect(validRecover.success).toBe(true)
+
+    const mismatchedRecover = recoverPasswordSchema.safeParse({
+      correo: 'carlos@tubodegon.com',
+      recoveryCode: 'BRINDO-ABCD-1234-EFGH',
+      nuevaContrasena: 'nuevaClave123',
+      confirmarContrasena: 'otraClave456',
+    })
+    expect(mismatchedRecover.success).toBe(false)
   })
 })

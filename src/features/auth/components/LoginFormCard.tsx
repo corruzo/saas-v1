@@ -10,7 +10,7 @@ import { AuthFeedbackBanner } from '@/features/auth/components/AuthFeedbackBanne
 import { PasswordField } from '@/features/auth/components/PasswordField'
 import type { AuthFeedback } from '@/features/auth/hooks/useAuthForms'
 import { type LoginFormValues, loginSchema } from '@/features/auth/schemas/auth.schemas'
-import type { AuthView, LocalBusinessProfile } from '@/features/auth/types/auth.types'
+import type { LocalBusinessProfile } from '@/features/auth/types/auth.types'
 
 interface LoginFormCardProps {
   business: LocalBusinessProfile
@@ -18,7 +18,7 @@ interface LoginFormCardProps {
   isSubmitting: boolean
   feedback: AuthFeedback | null
   onSubmit: (values: LoginFormValues) => Promise<unknown>
-  onSwitchView: (view: AuthView) => void
+  onSwitchView: (view: 'login' | 'recover') => void
 }
 
 export function LoginFormCard({

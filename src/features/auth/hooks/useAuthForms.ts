@@ -1,32 +1,33 @@
 import { useCallback, useState } from 'react'
-import {
-  DEMO_CONFIGURED_BUSINESS,
-  mockAuthRepository,
-} from '@/features/auth/services/mockAuthRepository'
+import { useAuth } from '@/features/auth/context/useAuth'
+import { dexieAuthRepository } from '@/features/auth/services/dexieAuthRepository'
 import type {
   AuthRepository,
   AuthView,
-  LocalBusinessProfile,
   LoginInput,
   OnboardingInput,
   RecoverPasswordInput,
 } from '@/features/auth/types/auth.types'
+import { importLocalBackup } from '@/features/backup/services/backupService'
 
 export interface AuthFeedback {
   type: 'error' | 'success'
   message: string
 }
 
-export function useAuthForms(repository: AuthRepository = mockAuthRepository) {
-  const [view, setView] = useState<AuthView>('onboarding')
-  const [configuredBusiness, setConfiguredBusiness] = useState<LocalBusinessProfile | null>(null)
+export function useAuthForms(repository: AuthRepository = dexieAuthRepository) {
+  const { business, setBusiness, setSession, refreshAuthState } = useAuth()
+  const [subView, setSubView] = useState<'login' | 'recover'>('login')
+  const [onboardingRecoveryCode, setOnboardingRecoveryCode] = useState<string | null>(null)
   const [ownerEmailHint, setOwnerEmailHint] = useState<string>('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [feedback, setFeedback] = useState<AuthFeedback | null>(null)
 
-  const switchView = useCallback((nextView: AuthView) => {
+  const view: AuthView = !business || onboardingRecoveryCode ? 'onboarding' : subView
+
+  const switchView = useCallback((nextView: 'login' | 'recover') => {
     setFeedback(null)
-    setView(nextView)
+    setSubView(nextView)
   }, [])
 
   const submitOnboarding = useCallback(
@@ -34,39 +35,26 @@ export function useAuthForms(repository: AuthRepository = mockAuthRepository) {
       setFeedback(null)
       setIsSubmitting(true)
       try {
-        const normalizedRif = values.rif?.trim() ? values.rif.trim().toUpperCase() : undefined
-        const result = await repository.completeOnboarding({
-          ...values,
-          rif: normalizedRif,
-        })
+        const result = await repository.completeOnboarding(values)
         if (result.ok && result.data) {
-          setConfiguredBusiness(result.data)
-          setOwnerEmailHint(values.correo)
+          setBusiness(result.data.business)
+          setOnboardingRecoveryCode(result.data.recoveryCode)
+          setOwnerEmailHint(values.correo.trim().toLowerCase())
+        } else {
+          setFeedback({ type: 'error', message: result.message })
         }
         return result
       } finally {
         setIsSubmitting(false)
       }
     },
-    [repository],
+    [repository, setBusiness],
   )
 
   const proceedToLoginAfterOnboarding = useCallback(() => {
     setFeedback(null)
-    setView('login')
-  }, [])
-
-  const previewConfiguredLogin = useCallback(() => {
-    setFeedback(null)
-    setConfiguredBusiness((prev) => prev ?? DEMO_CONFIGURED_BUSINESS)
-    setView('login')
-  }, [])
-
-  const resetToOnboarding = useCallback(() => {
-    setFeedback(null)
-    setConfiguredBusiness(null)
-    setOwnerEmailHint('')
-    setView('onboarding')
+    setOnboardingRecoveryCode(null)
+    setSubView('login')
   }, [])
 
   const submitLogin = useCallback(
@@ -75,16 +63,17 @@ export function useAuthForms(repository: AuthRepository = mockAuthRepository) {
       setIsSubmitting(true)
       try {
         const result = await repository.login(values)
-        setFeedback({
-          type: result.ok ? 'success' : 'error',
-          message: result.message,
-        })
+        if (result.ok && result.data) {
+          setSession(result.data)
+        } else {
+          setFeedback({ type: 'error', message: result.message })
+        }
         return result
       } finally {
         setIsSubmitting(false)
       }
     },
-    [repository],
+    [repository, setSession],
   )
 
   const submitRecover = useCallback(
@@ -92,7 +81,7 @@ export function useAuthForms(repository: AuthRepository = mockAuthRepository) {
       setFeedback(null)
       setIsSubmitting(true)
       try {
-        const result = await repository.requestPasswordRecovery(values)
+        const result = await repository.resetPasswordWithRecoveryCode(values)
         setFeedback({
           type: result.ok ? 'success' : 'error',
           message: result.message,
@@ -105,18 +94,42 @@ export function useAuthForms(repository: AuthRepository = mockAuthRepository) {
     [repository],
   )
 
+  const importBackupFromFile = useCallback(
+    async (file: File) => {
+      setFeedback(null)
+      setIsSubmitting(true)
+      try {
+        const raw = await file.text()
+        const stats = await importLocalBackup(raw)
+        await refreshAuthState()
+        setOnboardingRecoveryCode(null)
+        setSubView('login')
+        setFeedback({
+          type: 'success',
+          message: `Respaldo restaurado (${stats.empresasCount} local, ${stats.usuariosCount} usuarios). Ya puedes iniciar sesión.`,
+        })
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'No se pudo importar el respaldo.'
+        setFeedback({ type: 'error', message })
+      } finally {
+        setIsSubmitting(false)
+      }
+    },
+    [refreshAuthState],
+  )
+
   return {
     view,
-    configuredBusiness,
+    business,
+    onboardingRecoveryCode,
     ownerEmailHint,
     isSubmitting,
     feedback,
     switchView,
     submitOnboarding,
     proceedToLoginAfterOnboarding,
-    previewConfiguredLogin,
-    resetToOnboarding,
     submitLogin,
     submitRecover,
+    importBackupFromFile,
   }
 }
