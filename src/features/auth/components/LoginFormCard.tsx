@@ -1,5 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Store } from 'lucide-react'
 import { useForm } from 'react-hook-form'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -8,9 +10,11 @@ import { AuthFeedbackBanner } from '@/features/auth/components/AuthFeedbackBanne
 import { PasswordField } from '@/features/auth/components/PasswordField'
 import type { AuthFeedback } from '@/features/auth/hooks/useAuthForms'
 import { type LoginFormValues, loginSchema } from '@/features/auth/schemas/auth.schemas'
-import type { AuthView } from '@/features/auth/types/auth.types'
+import type { AuthView, LocalBusinessProfile } from '@/features/auth/types/auth.types'
 
 interface LoginFormCardProps {
+  business: LocalBusinessProfile
+  defaultEmail?: string
   isSubmitting: boolean
   feedback: AuthFeedback | null
   onSubmit: (values: LoginFormValues) => Promise<unknown>
@@ -18,6 +22,8 @@ interface LoginFormCardProps {
 }
 
 export function LoginFormCard({
+  business,
+  defaultEmail = '',
   isSubmitting,
   feedback,
   onSubmit,
@@ -30,20 +36,32 @@ export function LoginFormCard({
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      correo: '',
+      correo: defaultEmail,
       contrasena: '',
     },
   })
 
   return (
     <Card className="w-full p-6 sm:p-8">
-      <div className="mb-6">
-        <h2 className="font-display text-2xl font-bold tracking-tight text-[#0a1f4d]">
-          Inicia sesión
-        </h2>
-        <p className="mt-1.5 text-sm text-[#4a5d80]">
-          Accede a tu barra y punto de venta local.
-        </p>
+      <div className="mb-6 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e3e8f2] bg-[#f4f6fa] px-3.5 py-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <Store className="h-4 w-4 shrink-0 text-[#0066ff]" strokeWidth={1.75} aria-hidden="true" />
+            <span className="truncate text-sm font-bold text-[#0a1f4d]">
+              {business.nombreNegocio}
+            </span>
+          </div>
+          <Badge variant="info">{business.tipoNegocio}</Badge>
+        </div>
+
+        <div>
+          <h2 className="font-display text-2xl font-bold tracking-tight text-[#0a1f4d]">
+            Inicia sesión
+          </h2>
+          <p className="mt-1 text-sm text-[#4a5d80]">
+            Ingresa con tu usuario para abrir la estación de venta.
+          </p>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
@@ -73,7 +91,7 @@ export function LoginFormCard({
             <button
               type="button"
               onClick={() => onSwitchView('recover')}
-              className="text-xs font-semibold text-[#0066ff] hover:underline focus-visible:outline-2 focus-visible:outline-[#0066ff] rounded"
+              className="text-xs font-semibold text-[#0066ff] hover:underline focus-visible:outline-2 focus-visible:outline-[#0066ff] rounded cursor-pointer"
             >
               ¿Olvidaste tu contraseña?
             </button>
@@ -97,17 +115,6 @@ export function LoginFormCard({
           {isSubmitting ? 'Iniciando sesión...' : 'Iniciar sesión'}
         </Button>
       </form>
-
-      <div className="mt-6 border-t border-[#e3e8f2] pt-5 text-center text-sm text-[#4a5d80]">
-        ¿Aún no tienes cuenta?{' '}
-        <button
-          type="button"
-          onClick={() => onSwitchView('register')}
-          className="font-semibold text-[#0066ff] hover:underline focus-visible:outline-2 focus-visible:outline-[#0066ff] rounded"
-        >
-          Crea tu negocio
-        </button>
-      </div>
     </Card>
   )
 }

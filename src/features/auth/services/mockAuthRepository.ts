@@ -2,15 +2,22 @@ import type {
   AuthRepository,
   AuthResult,
   AuthSession,
+  LocalBusinessProfile,
   LoginInput,
+  OnboardingInput,
   RecoverPasswordInput,
-  RegisterBusinessInput,
 } from '@/features/auth/types/auth.types'
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, ms)
   })
+}
+
+export const DEMO_CONFIGURED_BUSINESS: LocalBusinessProfile = {
+  nombreNegocio: 'Bodegón & Barra El Ávila',
+  tipoNegocio: 'Bar y Bodegón',
+  rif: 'J-40123456-7',
 }
 
 /**
@@ -20,8 +27,23 @@ function delay(ms: number): Promise<void> {
 export class MockAuthRepository implements AuthRepository {
   private readonly simulatedDelayMs: number
 
-  constructor(simulatedDelayMs = 550) {
+  constructor(simulatedDelayMs = 500) {
     this.simulatedDelayMs = simulatedDelayMs
+  }
+
+  async completeOnboarding(input: OnboardingInput): Promise<AuthResult<LocalBusinessProfile>> {
+    await delay(this.simulatedDelayMs)
+
+    return {
+      ok: true,
+      message: `Local "${input.nombreNegocio}" configurado correctamente.`,
+      data: {
+        nombreNegocio: input.nombreNegocio,
+        tipoNegocio: input.tipoNegocio,
+        rif: input.rif,
+        telefono: input.telefono,
+      },
+    }
   }
 
   async login(input: LoginInput): Promise<AuthResult<AuthSession>> {
@@ -42,24 +64,7 @@ export class MockAuthRepository implements AuthRepository {
         empresaId: 'sim-empresa-1',
         usuarioId: 'sim-user-1',
         nombreUsuario: 'Carlos Méndez',
-        nombreNegocio: 'Bodegón & Barra El Ávila',
-        correo: input.correo,
-      },
-    }
-  }
-
-  async registerBusiness(input: RegisterBusinessInput): Promise<AuthResult<AuthSession>> {
-    await delay(this.simulatedDelayMs)
-
-    return {
-      ok: true,
-      message: `Negocio "${input.nombreNegocio}" creado correctamente. (Vista previa de Fase 1)`,
-      data: {
-        id: 'sim-session-2',
-        empresaId: 'sim-empresa-2',
-        usuarioId: 'sim-user-2',
-        nombreUsuario: input.nombre,
-        nombreNegocio: input.nombreNegocio,
+        nombreNegocio: DEMO_CONFIGURED_BUSINESS.nombreNegocio,
         correo: input.correo,
       },
     }
@@ -70,7 +75,7 @@ export class MockAuthRepository implements AuthRepository {
 
     return {
       ok: true,
-      message: `Si ${input.correo} está registrado, podrás restablecer el acceso con tu código de recuperación en la Fase 2.`,
+      message: `En la Fase 2 podrás restablecer la clave de ${input.correo} usando tu código de recuperación local.`,
     }
   }
 }

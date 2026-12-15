@@ -3,44 +3,38 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { AuthPage } from '@/features/auth/pages/AuthPage'
 
-describe('AuthPage (Fase 1)', () => {
-  it('renders the hero headline, 3 value props, and login card', () => {
-    render(<AuthPage />)
-
-    expect(screen.getByText('Controla tu barra,')).toBeInTheDocument()
-    expect(screen.getByText('cada botella')).toBeInTheDocument()
-    expect(screen.getByText('bien contada.')).toBeInTheDocument()
-
-    expect(
-      screen.getByText('Vende rápido y entrega tu recibo en segundos'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText('Un inventario que cuadra: nada cambia sin un movimiento registrado'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText('Funciona en tu computadora, sin depender de internet'),
-    ).toBeInTheDocument()
-
-    expect(screen.getByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument()
-  })
-
-  it('switches between login, register, and recover views without reload', async () => {
+describe('AuthPage (Fase 1 - Onboarding nativo y Login)', () => {
+  it('starts on first-run onboarding and completes setup to reach login', async () => {
     const user = userEvent.setup()
     render(<AuthPage />)
 
-    await user.click(screen.getByRole('button', { name: 'Crea tu negocio' }))
-    expect(screen.getByRole('heading', { name: 'Crea tu negocio' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Configura tu local' })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Inicia sesión' }))
+    await user.type(screen.getByLabelText('Nombre del local'), 'Bodegón El Ávila')
+    await user.click(screen.getByRole('button', { name: 'Bar' }))
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    expect(screen.getByRole('heading', { name: 'Crea la cuenta principal' })).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Tu nombre completo'), 'Carlos Méndez')
+    await user.type(screen.getByLabelText('Correo electrónico'), 'carlos@avilapos.com')
+    await user.type(screen.getByLabelText('Contraseña (mínimo 8 caracteres)'), 'secreto123')
+    await user.click(screen.getByRole('button', { name: 'Finalizar configuración' }))
+
+    expect(await screen.findByRole('heading', { name: '¡Tu local está listo!' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Ir a iniciar sesión' }))
+
     expect(screen.getByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: '¿Olvidaste tu contraseña?' }))
-    expect(screen.getByRole('heading', { name: 'Recuperar contraseña' })).toBeInTheDocument()
+    expect(screen.getByText('Bodegón El Ávila')).toBeInTheDocument()
   })
 
-  it('toggles password visibility and shows simulated error when password is "error"', async () => {
+  it('allows previewing login directly, toggling password visibility, and simulating error', async () => {
     const user = userEvent.setup()
     render(<AuthPage />)
+
+    await user.click(screen.getByRole('button', { name: 'Ver pantalla de Login' }))
+    expect(screen.getByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument()
 
     const passwordInput = screen.getByLabelText('Contraseña')
     expect(passwordInput).toHaveAttribute('type', 'password')
