@@ -1,4 +1,4 @@
-import { Minus, Package, Plus, Search, ShoppingCart, Trash2 } from 'lucide-react'
+import { Minus, Package, Plus, Search, ShoppingBag, ShoppingCart, Trash2, Wine } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -6,17 +6,33 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { TableSkeleton } from '@/components/ui/skeleton'
+import type { OrderChannel, PaymentMethod } from '@/db/types'
 import { AuthFeedbackBanner } from '@/features/auth/components/AuthFeedbackBanner'
 import { useAuth } from '@/features/auth/context/useAuth'
-import type { OrderChannel, PaymentMethod } from '@/db/types'
+import { ClientSearchCombobox } from '@/features/pos/components/ClientSearchCombobox'
 import { ReceiptModal } from '@/features/pos/components/ReceiptModal'
 import { usePos } from '@/features/pos/hooks/usePos'
 import { formatUsd } from '@/lib/money'
 import { cn } from '@/lib/utils'
 
-const CHANNEL_OPTIONS: Array<{ value: OrderChannel; label: string }> = [
-  { value: 'barra', label: 'Consumo en barra' },
-  { value: 'llevar', label: 'Para llevar' },
+const CHANNEL_CARDS: Array<{
+  value: OrderChannel
+  label: string
+  hint: string
+  icon: typeof Wine
+}> = [
+  {
+    value: 'barra',
+    label: 'En barra / tienda',
+    hint: 'Se sirve luego desde Despachos',
+    icon: Wine,
+  },
+  {
+    value: 'llevar',
+    label: 'Para llevar',
+    hint: 'Entrega inmediata en caja',
+    icon: ShoppingBag,
+  },
 ]
 
 const PAYMENT_OPTIONS: Array<{ value: PaymentMethod; label: string }> = [
@@ -47,7 +63,6 @@ export function PosSection() {
     metodoPago,
     setMetodoPago,
     despacharDeInmediato,
-    setDespacharDeInmediato,
     totalCents,
     isLoading,
     isCharging,
@@ -71,7 +86,7 @@ export function PosSection() {
             Punto de venta (POS)
           </h1>
           <p className="text-sm text-[#4a5d80]">
-            Selecciona productos en USD, cobra y envía a barra o despacha al instante.
+            Selecciona productos en USD, elige si es para barra/tienda o para llevar y cobra.
           </p>
         </div>
       </div>
@@ -185,23 +200,38 @@ export function PosSection() {
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            {CHANNEL_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => setCanal(opt.value)}
-                className={cn(
-                  'rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer',
-                  canal === opt.value
-                    ? 'border-[#0066ff] bg-[#eef5ff] text-[#0066ff]'
-                    : 'border-[#e3e8f2] bg-white text-[#4a5d80] hover:bg-[#f4f6fa]',
-                )}
-                aria-pressed={canal === opt.value}
-              >
-                {opt.label}
-              </button>
-            ))}
+          {/* Selector rápido de tipo de ticket */}
+          <div className="space-y-1.5">
+            <Label className="text-xs">Tipo de ticket</Label>
+            <div className="grid grid-cols-2 gap-2.5">
+              {CHANNEL_CARDS.map((opt) => {
+                const Icon = opt.icon
+                const active = canal === opt.value
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setCanal(opt.value)}
+                    aria-pressed={active}
+                    className={cn(
+                      'flex flex-col items-start gap-1 rounded-2xl border p-3 text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0066ff]',
+                      active
+                        ? 'border-[#0066ff] bg-[#eef5ff] text-[#0a1f4d]'
+                        : 'border-[#e3e8f2] bg-white text-[#4a5d80] hover:bg-[#f4f6fa]',
+                    )}
+                  >
+                    <div className="flex items-center gap-1.5 font-display text-xs font-bold">
+                      <Icon
+                        className={cn('h-3.5 w-3.5', active ? 'text-[#0066ff]' : 'text-[#7f90ae]')}
+                        aria-hidden="true"
+                      />
+                      {opt.label}
+                    </div>
+                    <span className="text-[11px] leading-tight text-[#4a5d80]">{opt.hint}</span>
+                  </button>
+                )
+              })}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -222,19 +252,11 @@ export function PosSection() {
               <Label htmlFor="pos-cliente" className="text-xs">
                 Cliente (opcional)
               </Label>
-              <select
-                id="pos-cliente"
-                value={clienteId}
-                onChange={(e) => setClienteId(e.target.value)}
-                className="flex h-9 w-full rounded-[11px] border border-[#e3e8f2] bg-white px-2.5 text-xs text-[#0a1f4d]"
-              >
-                <option value="">Cliente general</option>
-                {clients.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nombre}
-                  </option>
-                ))}
-              </select>
+              <ClientSearchCombobox
+                clients={clients}
+                selectedClientId={clienteId}
+                onSelectClient={setClienteId}
+              />
             </div>
           </div>
 
@@ -243,7 +265,7 @@ export function PosSection() {
               Toca cualquier producto del catálogo para agregarlo al ticket.
             </div>
           ) : (
-            <ul className="divide-y divide-[#e3e8f2] max-h-60 overflow-y-auto">
+            <ul className="divide-y divide-[#e3e8f2] max-h-56 overflow-y-auto">
               {cart.map((item) => (
                 <li key={item.productoId} className="flex items-center justify-between gap-2 py-2.5">
                   <div className="min-w-0">
@@ -301,19 +323,13 @@ export function PosSection() {
             </div>
           </div>
 
-          <label className="flex items-center gap-2.5 rounded-xl border border-[#e3e8f2] bg-[#f4f6fa] px-3 py-2.5 text-xs font-medium text-[#0a1f4d] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={despacharDeInmediato}
-              onChange={(e) => setDespacharDeInmediato(e.target.checked)}
-              className="h-4 w-4 accent-[#0066ff]"
-            />
-            <span>Despachar inmediatamente al cobrar (descuenta stock ahora)</span>
-          </label>
-
           <div className="border-t border-[#e3e8f2] pt-3 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-[#4a5d80]">Total a cobrar</span>
+              <span className="text-xs font-medium text-[#4a5d80]">
+                {despacharDeInmediato
+                  ? 'Descuenta inventario al cobrar'
+                  : 'Queda pendiente en Despachos'}
+              </span>
               <span className="font-display text-2xl font-extrabold text-[#0a1f4d]">
                 {formatUsd(totalCents)}
               </span>
