@@ -6,7 +6,11 @@ import { dexieContactsRepository } from '@/features/contactos/services/dexieCont
 import type { ContactRecord } from '@/features/contactos/types/contacts.types'
 import { dexieInventoryRepository } from '@/features/inventario/services/dexieInventoryRepository'
 import type { CategoryRecord, ProductRecord } from '@/features/inventario/types/inventory.types'
-import { dexiePosRepository } from '@/features/pos/services/dexiePosRepository'
+import {
+  BAG_EXTRA_PRODUCT_ID,
+  DEFAULT_BAG_PRICE_CENTS,
+  dexiePosRepository,
+} from '@/features/pos/services/dexiePosRepository'
 import type {
   CartDisplayItem,
   OrderWithItems,
@@ -148,6 +152,42 @@ export function usePos(repository: PosRepository = dexiePosRepository) {
     )
   }, [])
 
+  const removeFromCart = useCallback((productoId: string) => {
+    setFeedback(null)
+    setCart((prev) => prev.filter((item) => item.productoId !== productoId))
+  }, [])
+
+  const addBagToCart = useCallback(() => {
+    setFeedback(null)
+    const inventoryBag = products.find(
+      (p) => p.nombre.toLowerCase().includes('bolsa') && p.stockActual > 0,
+    )
+    if (inventoryBag) {
+      addToCart(inventoryBag)
+      return
+    }
+
+    setCart((prev) => {
+      const existing = prev.find((i) => i.productoId === BAG_EXTRA_PRODUCT_ID)
+      if (existing) {
+        return prev.map((i) =>
+          i.productoId === BAG_EXTRA_PRODUCT_ID ? { ...i, cantidad: i.cantidad + 1 } : i,
+        )
+      }
+      return [
+        ...prev,
+        {
+          productoId: BAG_EXTRA_PRODUCT_ID,
+          nombre: 'Bolsa',
+          unidad: 'Unidad',
+          precioUnitarioCents: DEFAULT_BAG_PRICE_CENTS,
+          stockDisponible: 999,
+          cantidad: 1,
+        },
+      ]
+    })
+  }, [products, addToCart])
+
   const clearCart = useCallback(() => {
     setCart([])
     setMesaOReferencia('')
@@ -233,7 +273,9 @@ export function usePos(repository: PosRepository = dexiePosRepository) {
     lastReceipt,
     closeReceipt: () => setLastReceipt(null),
     addToCart,
+    addBagToCart,
     updateCartQuantity,
+    removeFromCart,
     clearCart,
     checkout,
   }

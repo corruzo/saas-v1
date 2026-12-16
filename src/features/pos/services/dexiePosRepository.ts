@@ -20,6 +20,9 @@ import type {
 import { generateId } from '@/lib/crypto'
 import type { EntityId } from '@/types/common'
 
+export const BAG_EXTRA_PRODUCT_ID = 'extra-bolsa'
+export const DEFAULT_BAG_PRICE_CENTS = 10
+
 function computeDispatchStatus(items: OrdenItemEntity[]): DispatchStatus {
   const totalPaid = items.reduce((sum, i) => sum + i.cantidadPagada, 0)
   const totalDispatched = items.reduce((sum, i) => sum + i.cantidadDespachada, 0)
@@ -71,6 +74,30 @@ export class DexiePosRepository implements PosRepository {
           for (const cartItem of input.items) {
             if (cartItem.cantidad <= 0) {
               throw new Error('Las cantidades deben ser mayores a cero.')
+            }
+
+            if (cartItem.productoId === BAG_EXTRA_PRODUCT_ID) {
+              const subtotalCents = DEFAULT_BAG_PRICE_CENTS * cartItem.cantidad
+              totalCents += subtotalCents
+              const ordenItemId = generateId()
+              const cantidadDespachada = input.despacharDeInmediato ? cartItem.cantidad : 0
+
+              orderItems.push({
+                id: ordenItemId,
+                empresaId,
+                createdAt: now,
+                updatedAt: now,
+                createdBy: actorUsuarioId,
+                ordenId,
+                productoId: BAG_EXTRA_PRODUCT_ID,
+                nombreProducto: 'Bolsa',
+                unidad: 'Unidad',
+                precioUnitarioCents: DEFAULT_BAG_PRICE_CENTS,
+                cantidadPagada: cartItem.cantidad,
+                cantidadDespachada,
+                subtotalCents,
+              })
+              continue
             }
 
             const product = await this.db.productos.get(cartItem.productoId)
@@ -250,21 +277,38 @@ export class DexiePosRepository implements PosRepository {
             throw new Error(`Solo quedan ${pending} por servir de "${item.nombreProducto}".`)
           }
 
-          const product = await this.db.productos.get(item.productoId)
-          if (!product || product.stockActual < cantidad) {
-            throw new Error(
-              `Stock insuficiente en inventario para "${item.nombreProducto}". Disponible: ${product?.stockActual ?? 0}.`,
-            )
-          }
-
           const now = new Date().toISOString()
-          const stockAnterior = product.stockActual
-          const stockNuevo = stockAnterior - cantidad
 
-          await this.db.productos.update(product.id, {
-            stockActual: stockNuevo,
-            updatedAt: now,
-          })
+          if (item.productoId !== BAG_EXTRA_PRODUCT_ID) {
+            const product = await this.db.productos.get(item.productoId)
+            if (!product || product.stockActual < cantidad) {
+              throw new Error(
+                `Stock insuficiente en inventario para "${item.nombreProducto}". Disponible: ${product?.stockActual ?? 0}.`,
+              )
+            }
+
+            const stockAnterior = product.stockActual
+            const stockNuevo = stockAnterior - cantidad
+
+            await this.db.productos.update(product.id, {
+              stockActual: stockNuevo,
+              updatedAt: now,
+            })
+
+            await this.db.movimientos_stock.add({
+              id: generateId(),
+              empresaId,
+              createdAt: now,
+              updatedAt: now,
+              createdBy: actorUsuarioId,
+              productoId: product.id,
+              tipo: 'salida',
+              cantidad,
+              stockAnterior,
+              stockNuevo,
+              motivo: `Despacho Orden #${order.numeroOrden}${order.mesaOReferencia ? ` (${order.mesaOReferencia})` : ''}`,
+            })
+          }
 
           await this.db.orden_items.update(item.id, {
             cantidadDespachada: item.cantidadDespachada + cantidad,
@@ -290,28 +334,13 @@ export class DexiePosRepository implements PosRepository {
             createdBy: actorUsuarioId,
             ordenId,
             ordenItemId: item.id,
-            productoId: product.id,
+            productoId: item.productoId,
             nombreProducto: item.nombreProducto,
             cantidad,
             nota: order.mesaOReferencia,
           }
 
-          const movement: MovimientoStockEntity = {
-            id: generateId(),
-            empresaId,
-            createdAt: now,
-            updatedAt: now,
-            createdBy: actorUsuarioId,
-            productoId: product.id,
-            tipo: 'salida',
-            cantidad,
-            stockAnterior,
-            stockNuevo,
-            motivo: `Despacho Orden #${order.numeroOrden}${order.mesaOReferencia ? ` (${order.mesaOReferencia})` : ''}`,
-          }
-
           await this.db.despachos.add(dispatch)
-          await this.db.movimientos_stock.add(movement)
 
           return dispatch
         },
@@ -361,20 +390,37 @@ export class DexiePosRepository implements PosRepository {
 
           for (const item of pendingItems) {
             const qty = item.cantidadPagada - item.cantidadDespachada
-            const product = await this.db.productos.get(item.productoId)
-            if (!product || product.stockActual < qty) {
-              throw new Error(
-                `Stock insuficiente para "${item.nombreProducto}" (requiere ${qty}, disponible ${product?.stockActual ?? 0}).`,
-              )
+
+            if (item.productoId !== BAG_EXTRA_PRODUCT_ID) {
+              const product = await this.db.productos.get(item.productoId)
+              if (!product || product.stockActual < qty) {
+                throw new Error(
+                  `Stock insuficiente para "${item.nombreProducto}" (requiere ${qty}, disponible ${product?.stockActual ?? 0}).`,
+                )
+              }
+
+              const stockAnterior = product.stockActual
+              const stockNuevo = stockAnterior - qty
+
+              await this.db.productos.update(product.id, {
+                stockActual: stockNuevo,
+                updatedAt: now,
+              })
+
+              await this.db.movimientos_stock.add({
+                id: generateId(),
+                empresaId,
+                createdAt: now,
+                updatedAt: now,
+                createdBy: actorUsuarioId,
+                productoId: product.id,
+                tipo: 'salida',
+                cantidad: qty,
+                stockAnterior,
+                stockNuevo,
+                motivo: `Despacho completo Orden #${order.numeroOrden}${order.mesaOReferencia ? ` (${order.mesaOReferencia})` : ''}`,
+              })
             }
-
-            const stockAnterior = product.stockActual
-            const stockNuevo = stockAnterior - qty
-
-            await this.db.productos.update(product.id, {
-              stockActual: stockNuevo,
-              updatedAt: now,
-            })
 
             await this.db.orden_items.update(item.id, {
               cantidadDespachada: item.cantidadPagada,
@@ -389,24 +435,10 @@ export class DexiePosRepository implements PosRepository {
               createdBy: actorUsuarioId,
               ordenId,
               ordenItemId: item.id,
-              productoId: product.id,
+              productoId: item.productoId,
               nombreProducto: item.nombreProducto,
               cantidad: qty,
               nota: order.mesaOReferencia,
-            })
-
-            await this.db.movimientos_stock.add({
-              id: generateId(),
-              empresaId,
-              createdAt: now,
-              updatedAt: now,
-              createdBy: actorUsuarioId,
-              productoId: product.id,
-              tipo: 'salida',
-              cantidad: qty,
-              stockAnterior,
-              stockNuevo,
-              motivo: `Despacho completo Orden #${order.numeroOrden}${order.mesaOReferencia ? ` (${order.mesaOReferencia})` : ''}`,
             })
           }
 

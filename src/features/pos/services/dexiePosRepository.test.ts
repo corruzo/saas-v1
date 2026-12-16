@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { BrindoDatabase } from '@/db/brindoDb'
 import { DexieAuthRepository } from '@/features/auth/services/dexieAuthRepository'
 import { DexieInventoryRepository } from '@/features/inventario/services/dexieInventoryRepository'
-import { DexiePosRepository } from '@/features/pos/services/dexiePosRepository'
+import { BAG_EXTRA_PRODUCT_ID, DexiePosRepository } from '@/features/pos/services/dexiePosRepository'
 import { DexieUsersRepository } from '@/features/usuarios/services/dexieUsersRepository'
 
 describe('DexiePosRepository (POS y Despachos)', () => {
@@ -122,5 +122,22 @@ describe('DexiePosRepository (POS y Despachos)', () => {
 
     const product = await db.productos.get(beerId)
     expect(product?.stockActual).toBe(7)
+  })
+
+  it('supports adding multiple bag extras to an order without requiring inventory stock', async () => {
+    const sale = await posRepo.createSaleOrder(empresaId, ownerId, {
+      canal: 'llevar',
+      metodoPago: 'efectivo_usd',
+      despacharDeInmediato: true,
+      items: [
+        { productoId: beerId, cantidad: 2 },
+        { productoId: BAG_EXTRA_PRODUCT_ID, cantidad: 3 },
+      ],
+    })
+
+    expect(sale.ok).toBe(true)
+    // 2 * 150 + 3 * 10 = 330 cents
+    expect(sale.data?.order.totalCents).toBe(330)
+    expect(sale.data?.items).toHaveLength(2)
   })
 })

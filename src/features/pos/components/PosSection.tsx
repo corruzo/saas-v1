@@ -70,7 +70,9 @@ export function PosSection() {
     lastReceipt,
     closeReceipt,
     addToCart,
+    addBagToCart,
     updateCartQuantity,
+    removeFromCart,
     clearCart,
     checkout,
   } = usePos()
@@ -186,18 +188,28 @@ export function PosSection() {
 
         {/* Ticket / Carrito */}
         <Card className="lg:col-span-5 p-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#e3e8f2] pb-3">
+          <div className="flex items-center justify-between gap-2 border-b border-[#e3e8f2] pb-3">
             <h2 className="font-display text-lg font-bold text-[#0a1f4d]">Ticket actual</h2>
-            {cart.length > 0 && (
+            <div className="flex items-center gap-2.5">
               <button
                 type="button"
-                onClick={clearCart}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:underline cursor-pointer"
+                onClick={addBagToCart}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#0066ff]/30 bg-[#eef5ff] px-3 py-1 text-xs font-semibold text-[#0066ff] hover:bg-[#dfeaff] transition-colors cursor-pointer"
               >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Vaciar
+                <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
+                + Agregar bolsa
               </button>
-            )}
+              {cart.length > 0 && (
+                <button
+                  type="button"
+                  onClick={clearCart}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:underline cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Vaciar
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Selector rápido de tipo de ticket */}
@@ -294,6 +306,14 @@ export function PosSection() {
                       className="flex h-7 w-7 items-center justify-center rounded-full border border-[#e3e8f2] text-[#0a1f4d] hover:bg-[#f4f6fa] cursor-pointer"
                     >
                       <Plus className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeFromCart(item.productoId)}
+                      aria-label={`Eliminar ${item.nombre}`}
+                      className="flex h-7 w-7 items-center justify-center rounded-full text-[#7f90ae] hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </li>
